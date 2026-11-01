@@ -25,6 +25,7 @@ URL_EVENTI = "https://api.motogp.pulselive.com/motogp/v1/events?seasonYear={anno
 
 # Autodromo del Mugello
 URL_PRATO = "https://www.mugellocircuit.com/it/gran-premio/prezzo-biglietti/tickets-prato"
+URL_PREZZI = "https://www.mugellocircuit.com/it/gran-premio/prezzo-biglietti"
 URL_ACQUISTO = "https://www.mugellocircuit.com/it/acquistare-biglietti"
 
 ANNO = 2027
@@ -230,27 +231,26 @@ def mugello():
     """
     anni = set()
     link_prato = None
-    fallita_prato = None
+    risposte = []      # esiti HTTP delle pagine lette
 
-    stato, corpo = _scarica(URL_PRATO, "mugello")
-    if stato != 200:
-        fallita_prato = f"pagina prato HTTP {stato}"
-    else:
-        trovati = RE_TICKETONE.findall(corpo)
-        if not trovati:
-            fallita_prato = "nessun link TicketOne sulla pagina prato: struttura cambiata"
+    # La pagina dedicata al prato e' sparita (404 dal 27/10/2026) e fuori
+    # stagione nessuna pagina ha link TicketOne: "nessun link" vuol dire
+    # "niente in vendita", non guasto. Si segnala guasto solo se NESSUNA
+    # delle pagine risponde 200.
+    for url in (URL_PRATO, URL_PREZZI, URL_ACQUISTO):
+        stato, corpo = _scarica(url, "mugello")
+        risposte.append(stato)
+        if stato != 200:
+            continue
         for m in RE_TICKETONE.finditer(corpo):
             anni.add(int(m.group(1)))
             if int(m.group(1)) == ANNO and link_prato is None:
                 link_prato = m.group(0).rstrip("/") + "/"
 
-    stato, corpo = _scarica(URL_ACQUISTO, "mugello")
-    if stato == 200:
-        for m in RE_TICKETONE.finditer(corpo):
-            anni.add(int(m.group(1)))
+    if 200 not in risposte:
+        raise ErroreFonte("mugello", f"nessuna pagina del Mugello risponde (HTTP {risposte})")
 
-    if fallita_prato and not anni:
-        raise ErroreFonte("mugello", fallita_prato)
+    fallita_prato = None if 200 in risposte[1:] else f"pagine HTTP {risposte}"
 
     return {
         "anni_in_vendita": sorted(anni),
