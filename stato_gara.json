@@ -3,7 +3,7 @@
   "data_testo": "28-30 maggio 2027",
   "data_inizio": "2027-05-28",
   "data_fine": "2027-05-30",
-  "biglietti_in_vendita": false,
+  "biglietti_in_vendita": true,
   "bot": "https://t.me/MurettoRinoBot?start=muretto",
-  "aggiornato": "2026-09-23T18:00:05+02:00"
+  "aggiornato": "2026-12-04T18:00:10+01:00"
 }
